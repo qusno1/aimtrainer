@@ -1,0 +1,16 @@
+{
+  "name": "aimtrainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web aim trainer: Aim Lab / Kovaak style scenarios with game-accurate sensitivity and crosshair customization",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "vendor": "node scripts/vendor-three.js",
+    "deploy": "npx wrangler deploy",
+    "predeploy": "npm run vendor"
+  },
+  "dependencies": {
+    "three": "0.185.1"
+  }
+}

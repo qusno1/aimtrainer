@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUSAIMLAB · 网页版枪法训练</title>
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+
+  <!-- 3D 场景与准星覆盖层 -->
+  <canvas id="scene"></canvas>
+  <canvas id="crosshair-layer" aria-hidden="true"></canvas>
+  <div id="hitmarker" aria-hidden="true"></div>
+
+  <!-- 游戏内 HUD -->
+  <div id="hud" class="hud" hidden>
+    <div class="hud-row">
+      <div class="hud-stat"><span class="hud-label">时间</span><span class="hud-value" id="hud-time">60.0</span></div>
+      <div class="hud-stat"><span class="hud-label">分数</span><span class="hud-value" id="hud-score">0</span></div>
+      <div class="hud-stat"><span class="hud-label">命中率</span><span class="hud-value" id="hud-acc">—</span></div>
+      <div class="hud-stat"><span class="hud-label" id="hud-extra-label">KPS</span><span class="hud-value" id="hud-extra">0.0</span></div>
+    </div>
+    <div class="hud-fps" id="hud-fps" hidden>0 FPS</div>
+  </div>
+
+  <!-- 开局倒计时 -->
+  <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
+
+  <!-- 点击锁定鼠标的提示 -->
+  <div id="lock-hint" class="lock-hint" hidden>
+    <p class="lock-hint-main">点击画面锁定鼠标开始</p>
+    <p class="lock-hint-sub"><kbd>Esc</kbd> 暂停 · <kbd>R</kbd> 重开</p>
+  </div>
+
+  <!-- 暂停面板 -->
+  <div id="pause-overlay" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="overlay-card">
+      <h2 id="pause-title">已暂停</h2>
+      <p class="muted">鼠标已解锁。继续训练请点击「继续」。</p>
+      <div class="overlay-actions">
+        <button type="button" class="btn btn-primary" id="btn-resume">继续</button>
+        <button type="button" class="btn" id="btn-pause-restart">重开</button>
+        <button type="button" class="btn btn-ghost" id="btn-pause-quit">退出到首页</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 首页 -->
+  <section id="screen-home" class="screen">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-title">QUS<span>AIMLAB</span></h1>
+          <p class="brand-sub">四目标 · 网格速射 · 跟枪 · 瞬狙 · 反应</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="sens-readout" id="header-sens" title="当前灵敏度换算"></div>
+        <button type="button" class="btn" id="btn-open-settings" aria-haspopup="dialog">设置</button>
+      </div>
+    </header>
+
+    <main class="home-main">
+      <nav class="mode-filter" id="mode-filter" aria-label="模式分类"></nav>
+      <div class="mode-grid" id="mode-grid"></div>
+      <footer class="home-footer">
+        <p><kbd>Space</kbd> 开始上次模式 · <kbd>Esc</kbd> 暂停 · <kbd>R</kbd> 重开 · 训练数据保存在本机浏览器</p>
+      </footer>
+    </main>
+  </section>
+
+  <!-- 结算页 -->
+  <section id="screen-results" class="screen" hidden aria-labelledby="results-title">
+    <div class="results-card">
+      <div class="results-head">
+        <div>
+          <p class="results-mode" id="results-mode"></p>
+          <h2 id="results-title">训练结束</h2>
+        </div>
+        <div class="results-score">
+          <span class="results-score-value" id="results-score">0</span>
+          <span class="results-score-label" id="results-score-label">分数</span>
+          <span class="results-pb" id="results-pb" hidden>新纪录</span>
+        </div>
+      </div>
+      <div class="results-metrics" id="results-metrics"></div>
+      <div class="results-lower">
+        <figure class="scatter-box">
+          <figcaption>命中落点分布<span class="muted"> · 相对靶心（度）</span></figcaption>
+          <canvas id="scatter" width="320" height="320" role="img"
+                  aria-label="命中落点相对靶心的散点分布图"></canvas>
+          <p class="scatter-legend" id="scatter-legend"></p>
+        </figure>
+        <div class="history-box">
+          <h3>历史成绩</h3>
+          <ol class="history-list" id="history-list"></ol>
+        </div>
+      </div>
+      <div class="results-actions">
+        <button type="button" class="btn btn-primary" id="btn-again">再来一局 <kbd>R</kbd></button>
+        <button type="button" class="btn" id="btn-results-settings">设置</button>
+        <button type="button" class="btn btn-ghost" id="btn-home">返回首页</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 设置面板 -->
+  <aside id="settings-panel" class="settings-panel" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-head">
+      <h2 id="settings-title">设置</h2>
+      <button type="button" class="icon-btn" id="btn-close-settings" aria-label="关闭设置">✕</button>
+    </div>
+    <div class="settings-tabs" id="settings-tabs" role="tablist" aria-label="设置分类"></div>
+    <div class="settings-body" id="settings-body"></div>
+    <div class="settings-foot">
+      <button type="button" class="btn btn-ghost" id="btn-reset-settings">恢复默认</button>
+      <span class="muted" id="settings-saved-hint" aria-live="polite"></span>
+    </div>
+  </aside>
+  <div id="settings-scrim" class="scrim" hidden></div>
+
+  <!-- 不支持 WebGL 时的兜底提示 -->
+  <div id="fatal" class="overlay" hidden>
+    <div class="overlay-card">
+      <h2>无法启动</h2>
+      <p class="muted" id="fatal-msg"></p>
+    </div>
+  </div>
+
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

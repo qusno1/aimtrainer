@@ -1,0 +1,18 @@
+# QUSAIMLAB — Cloudflare Workers 静态资源部署
+# 纯静态站，不需要任何构建脚本，也不需要 Worker 主入口。
+# 本地预览请用 `npm start`；部署用 `npx wrangler deploy`（见下）。
+name = "qusaimlab"
+compatibility_date = "2026-08-28"
+
+[assets]
+directory = "."                     # 直接托管整个项目目录
+binding = "ASSETS"
+not_found_handling = "single-page-application"  # 未知路径一律回落到 index.html
+html_handling = "auto-trailing-slash"
+exclude = [
+  "node_modules/",                  # 运行时用不到，也不需要上传
+  "server.js",
+  "scripts/",
+  "package-lock.json",
+  "README.md",
+]
